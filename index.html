@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>TOWER BLOCKS</title>
+    <meta name="description" content="A precision architectural arcade tower-stacking game with four distinct modes, realistic overlap trimming, stability physics, procedural Web Audio, and persistent personal records." />
+    <meta property="og:title" content="TOWER BLOCKS" />
+    <meta property="og:description" content="Stack moving architectural blocks with exact overlap trimming, stability physics, and four distinct arcade game modes." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2317243D'/%3E%3Crect x='10' y='44' width='44' height='10' rx='2' fill='%23A9C6D9'/%3E%3Crect x='16' y='31' width='32' height='10' rx='2' fill='%23F08A65'/%3E%3Crect x='22' y='18' width='22' height='10' rx='2' fill='%23F4BE72'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./css/style.css" />
+  </head>
+  <body data-state="title" data-mode="classic" data-reduced-motion="false">
+    <noscript>
+      <div class="noscript-banner">
+        Tower Blocks requires JavaScript to run the Canvas simulation and controls. Please enable JavaScript and reload this page.
+      </div>
+    </noscript>
+
+    <!-- Full-viewport Canvas Stage -->
+    <div id="canvas-stage" class="canvas-stage">
+      <canvas id="game-canvas" data-testid="game-canvas" aria-label="Tower Blocks interactive playfield"></canvas>
+    </div>
+
+    <!-- Full-viewport pointer-pass-through UI Layer -->
+    <div id="ui-layer" class="ui-layer">
+
+      <!-- TITLE / MAIN MENU SCREEN -->
+      <section id="title-screen" class="screen title-screen" aria-label="Main Menu" aria-hidden="false">
+        <div class="title-panel">
+          <!-- Custom Inline SVG Architectural Emblem & Wordmark -->
+          <div class="brand-lockup">
+            <svg class="brand-emblem" viewBox="0 0 64 56" width="54" height="48" aria-hidden="true">
+              <rect x="6" y="42" width="52" height="10" rx="1.5" fill="#17243D" stroke="#F5EEE2" stroke-width="1.5" stroke-opacity="0.35"/>
+              <rect x="6" y="42" width="52" height="3" fill="#A9C6D9" fill-opacity="0.5"/>
+              <rect x="13" y="29" width="38" height="11" rx="1.5" fill="#F08A65"/>
+              <rect x="13" y="29" width="38" height="3" fill="#F5EEE2" fill-opacity="0.45"/>
+              <rect x="20" y="16" width="28" height="11" rx="1.5" fill="#A9C6D9"/>
+              <rect x="20" y="16" width="28" height="3" fill="#F5EEE2" fill-opacity="0.55"/>
+              <rect x="24" y="3" width="18" height="11" rx="1.5" fill="#F4BE72"/>
+              <rect x="24" y="3" width="18" height="3" fill="#F5EEE2" fill-opacity="0.65"/>
+            </svg>
+            <div class="brand-copy">
+              <h1 class="brand-title">TOWER <span>BLOCKS</span></h1>
+              <p class="brand-subtitle">Precision architectural stacking</p>
+            </div>
+          </div>
+
+          <!-- Game Mode Selector -->
+          <div class="mode-block" role="radiogroup" aria-label="Select game mode">
+            <div class="mode-grid" id="mode-grid">
+              <button type="button" class="mode-card is-active" data-mode="classic" role="radio" aria-checked="true">
+                <span class="mode-name">Classic</span>
+                <span class="mode-meta">Tallest tower</span>
+              </button>
+              <button type="button" class="mode-card" data-mode="time" role="radio" aria-checked="false">
+                <span class="mode-name">Time Challenge</span>
+                <span class="mode-meta">60s · +2s perfect</span>
+              </button>
+              <button type="button" class="mode-card" data-mode="precision" role="radio" aria-checked="false">
+                <span class="mode-name">Precision</span>
+                <span class="mode-meta">±3px · 3 cracks</span>
+              </button>
+              <button type="button" class="mode-card" data-mode="endless" role="radio" aria-checked="false">
+                <span class="mode-name">Endless</span>
+                <span class="mode-meta">Rhythmic climb</span>
+              </button>
+            </div>
+            <p class="mode-rules" id="mode-rules-text" aria-live="polite">Standard speed curve, balanced stability, miss or collapse ends the run.</p>
+          </div>
+
+          <!-- Quiet Selected Mode Best Readout -->
+          <div class="title-best-line" id="title-best-line">
+            <span>Best Score <strong id="title-best-score">0</strong></span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>Best Height <strong id="title-best-height">0.0m</strong></span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>Best Accuracy <strong id="title-best-acc">0%</strong></span>
+          </div>
+
+          <!-- Primary & Secondary Actions (<= 3 menu actions) -->
+          <div class="title-actions">
+            <button type="button" id="btn-play" class="btn btn-primary" data-start="true">
+              Play Classic
+            </button>
+            <div class="title-secondary-row">
+              <button type="button" id="btn-records" class="btn btn-ghost">Records</button>
+              <button type="button" id="btn-settings-title" class="btn btn-ghost">Settings</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="control-hint-bar" aria-hidden="true">
+          Space / Click / Tap to Drop · P Pause · M Mute · R Restart
+        </p>
+      </section>
+
+      <!-- ACTIVE GAMEPLAY HUD -->
+      <div id="hud" class="hud" aria-label="Game Heads-Up Display" aria-hidden="true">
+        <!-- Top-Left Primary Readout Cluster -->
+        <div class="hud-top-left">
+          <div class="hud-score-group">
+            <div class="hud-kicker">SCORE</div>
+            <div class="hud-hero-num" id="hud-score" data-testid="hud-score">0</div>
+          </div>
+          <div class="hud-sub-stats">
+            <div class="hud-stat">
+              <span class="hud-stat-label">HEIGHT</span>
+              <span class="hud-stat-val" id="hud-height">0.0m</span>
+            </div>
+            <div class="hud-stat">
+              <span class="hud-stat-label">FLOORS</span>
+              <span class="hud-stat-val" id="hud-floors">0</span>
+            </div>
+            <div class="hud-stat">
+              <span class="hud-stat-label">ACC</span>
+              <span class="hud-stat-val" id="hud-accuracy">100%</span>
+            </div>
+          </div>
+          <!-- Dynamic Combo Streak Indicator -->
+          <div class="hud-combo is-hidden" id="hud-combo" aria-live="polite">
+            <span class="combo-mult" id="hud-combo-val">×2</span>
+            <span class="combo-label">COMBO</span>
+          </div>
+        </div>
+
+        <!-- Top-Center Mode-Specific Readout (Timer / Integrity) -->
+        <div class="hud-top-center" id="hud-top-center">
+          <div class="hud-timer is-hidden" id="hud-timer-box">
+            <span class="hud-kicker">TIME</span>
+            <span class="hud-timer-val" id="hud-timer">60.0s</span>
+          </div>
+          <div class="hud-integrity is-hidden" id="hud-integrity-box" aria-label="Structural Integrity">
+            <span class="hud-kicker">INTEGRITY</span>
+            <div class="integrity-pips" id="hud-integrity-pips">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Top-Right Compact Square Utility Icon Controls -->
+        <div class="hud-top-right">
+          <button type="button" id="btn-mute" class="icon-btn" aria-label="Mute audio" tabindex="-1" title="Mute (M)">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <svg id="icon-sound-off" class="is-hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="23" y1="9" x2="17" y2="15"/>
+              <line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-settings-hud" class="icon-btn" aria-label="Open settings" tabindex="-1" title="Settings">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-restart-hud" class="icon-btn" aria-label="Restart game" tabindex="-1" title="Restart (R)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"/>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-pause" class="icon-btn" aria-label="Pause game" tabindex="-1" title="Pause (P)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="6" y="4" width="4" height="16" rx="1"/>
+              <rect x="14" y="4" width="4" height="16" rx="1"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Bottom-Left Stability Level Meter -->
+        <div class="hud-bottom-left">
+          <div class="stability-widget" id="stability-widget" data-status="stable">
+            <div class="stability-header">
+              <span class="hud-stat-label">BALANCE</span>
+              <span class="stability-text" id="hud-stability-text">Stable</span>
+            </div>
+            <div class="stability-track" aria-hidden="true">
+              <div class="stability-fill" id="hud-stability-fill"></div>
+              <div class="stability-center-tick"></div>
+              <div class="stability-needle" id="hud-stability-needle"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtle Contextual Mode & Drop Prompt -->
+        <div class="hud-bottom-center" id="hud-drop-hint">
+          <span>Tap or press Space to drop</span>
+        </div>
+      </div>
+
+      <!-- PAUSE MODAL -->
+      <div id="pause-overlay" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+        <div class="modal-card">
+          <div class="modal-kicker" id="pause-mode-label">CLASSIC</div>
+          <h2 id="pause-title" class="modal-title">Paused</h2>
+          <div class="modal-stats-grid">
+            <div class="stat-tile">
+              <span class="stat-tile-label">Score</span>
+              <span class="stat-tile-val" id="pause-score">0</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile-label">Height</span>
+              <span class="stat-tile-val" id="pause-height">0.0m</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile-label">Accuracy</span>
+              <span class="stat-tile-val" id="pause-accuracy">100%</span>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button type="button" id="btn-resume" class="btn btn-primary">Resume</button>
+            <button type="button" id="btn-pause-restart" class="btn btn-secondary">Restart</button>
+            <button type="button" id="btn-pause-menu" class="btn btn-ghost">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GAME OVER MODAL -->
+      <div id="gameover-overlay" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+        <div class="modal-card modal-card-gameover">
+          <div class="modal-kicker" id="gameover-kicker">CLASSIC · FOUNDATION</div>
+          <h2 id="gameover-title" class="modal-title">Tower Complete</h2>
+          <p class="modal-sub" id="gameover-cause">Missed tower</p>
+
+          <div class="gameover-hero">
+            <span class="gameover-score-label">Final Score</span>
+            <span class="gameover-score" id="gameover-score">0</span>
+            <span class="gameover-best-note" id="gameover-best-note">Personal Best 0</span>
+          </div>
+
+          <div class="modal-stats-grid">
+            <div class="stat-tile">
+              <span class="stat-tile-label">Height</span>
+              <span class="stat-tile-val" id="gameover-height">0.0m</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile-label">Accuracy</span>
+              <span class="stat-tile-val" id="gameover-accuracy">0%</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile-label">Max Combo</span>
+              <span class="stat-tile-val" id="gameover-combo">0</span>
+            </div>
+          </div>
+
+          <div class="gameover-extra-meta" id="gameover-extra-meta">
+            <span>Floors <strong id="gameover-floors">0</strong></span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>Perfects <strong id="gameover-perfects">0</strong></span>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" id="btn-play-again" class="btn btn-primary" data-start="true">Play Again</button>
+            <button type="button" id="btn-gameover-menu" class="btn btn-ghost">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS MODAL -->
+      <div id="settings-overlay" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="modal-card">
+          <h2 id="settings-title" class="modal-title">Settings</h2>
+
+          <div class="settings-list">
+            <div class="setting-row">
+              <label for="setting-mute">Audio Effects</label>
+              <button type="button" id="setting-mute" class="toggle-btn" role="switch" aria-checked="true">
+                On
+              </button>
+            </div>
+
+            <div class="setting-row setting-row-col">
+              <div class="setting-label-line">
+                <label for="setting-volume">Master Volume</label>
+                <span class="setting-value" id="setting-volume-val">72%</span>
+              </div>
+              <input type="range" id="setting-volume" class="range-input" min="0" max="100" step="1" value="72" />
+            </div>
+
+            <div class="setting-row">
+              <label for="setting-guide">Alignment Guide</label>
+              <button type="button" id="setting-guide" class="toggle-btn" role="switch" aria-checked="true">
+                On
+              </button>
+            </div>
+
+            <div class="setting-row">
+              <label for="setting-motion">Reduced Motion</label>
+              <button type="button" id="setting-motion" class="toggle-btn" role="switch" aria-checked="false">
+                Off
+              </button>
+            </div>
+
+            <div class="setting-divider"></div>
+
+            <div class="setting-row">
+              <span class="setting-danger-label">Saved Records</span>
+              <button type="button" id="btn-reset-records" class="btn btn-danger-ghost">Reset Records</button>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" id="btn-settings-close" class="btn btn-primary">Done</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECORDS MODAL -->
+      <div id="records-overlay" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="records-title">
+        <div class="modal-card modal-card-wide">
+          <h2 id="records-title" class="modal-title">Personal Records</h2>
+
+          <p id="records-empty" class="records-empty is-hidden" role="status" aria-live="polite">
+            No runs recorded yet. Complete a tower to start tracking your personal bests.
+          </p>
+
+          <div class="records-table-wrap">
+            <table class="records-table">
+              <thead>
+                <tr>
+                  <th>Mode</th>
+                  <th class="num">Best Score</th>
+                  <th class="num">Height</th>
+                  <th class="num">Accuracy</th>
+                  <th class="num">Combo</th>
+                  <th class="num">Runs</th>
+                </tr>
+              </thead>
+              <tbody id="records-tbody">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="records-lifetime" id="records-lifetime">
+            <span>Total Runs <strong id="life-games">0</strong></span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>Floors Built <strong id="life-floors">0</strong></span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>Perfect Drops <strong id="life-perfects">0</strong></span>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" id="btn-records-close" class="btn btn-primary">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="./js/physics.js" defer></script>
+    <script src="./js/scoring.js" defer></script>
+    <script src="./js/storage.js" defer></script>
+    <script src="./js/audio.js" defer></script>
+    <script src="./js/renderer.js" defer></script>
+    <script src="./js/game.js" defer></script>
+    <script src="./js/main.js" defer></script>
+  </body>
+</html>
